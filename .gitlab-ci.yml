@@ -1,0 +1,80 @@
+stages:
+  - build
+  - deploy
+
+before_script:
+  - echo ${CI_PROJECT_DIR}
+  - export BUILD_REPOSITORY_PROD=vcr.vngcloud.vn/108738-insurtech/prod/${CI_PROJECT_NAME}
+  - export BUILD_IMAGE_PROD=${BUILD_REPOSITORY_PROD}:${CI_COMMIT_SHORT_SHA}
+  - export BUILD_REPOSITORY_UAT=vcr.vngcloud.vn/108738-insurtech/uat/${CI_PROJECT_NAME}
+  - export BUILD_IMAGE_UAT=${BUILD_REPOSITORY_UAT}:${CI_COMMIT_SHORT_SHA}
+
+build-uat:
+  stage: build
+  image:
+    name: ghcr.io/osscontainertools/kaniko:debug
+    entrypoint: [""]
+  script:
+    - echo "{\"auths\":{\"vcr.vngcloud.vn\":{\"auth\":\"$(printf "%s:%s" "${VCR_LOGIN}" "${VCR_PASSWORD}" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor
+      --dockerfile=${CI_PROJECT_DIR}/Dockerfile
+      --context=dir://${CI_PROJECT_DIR}
+      --destination=${BUILD_IMAGE_UAT}
+      --destination=${BUILD_REPOSITORY_UAT}:latest
+  tags:
+    - docker
+  rules:
+    - if: $CI_COMMIT_BRANCH == 'main'
+
+build-prod:
+  stage: build
+  image:
+    name: ghcr.io/osscontainertools/kaniko:debug
+    entrypoint: [""]
+  script:
+    - echo "{\"auths\":{\"vcr.vngcloud.vn\":{\"auth\":\"$(printf "%s:%s" "${VCR_LOGIN}" "${VCR_PASSWORD}" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor
+      --dockerfile=${CI_PROJECT_DIR}/Dockerfile
+      --context=dir://${CI_PROJECT_DIR}
+      --destination=${BUILD_IMAGE_PROD}
+  tags:
+    - docker
+  rules:
+    - if: $CI_COMMIT_BRANCH == 'release'
+
+deploy-uat:
+  stage: deploy
+  image: docker.io/library/alpine:3
+  variables:
+    ARCANE_PROJECT: ai-crm
+    ARCANE_ENV: 9183b64b-818a-4c78-b62a-f29bf5d21483
+  before_script:
+    - wget -O- https://github.com/getarcaneapp/arcane/releases/latest/download/arcane-cli_linux_amd64.tar.gz | tar -xz -C /usr/bin arcane-cli
+  script:
+    - arcane-cli config set
+      --server-url https://proj.tevassur.com
+      --api-key $ARCANE_TOKEN
+      --environment $ARCANE_ENV
+    - arcane-cli projects redeploy ${ARCANE_PROJECT}
+  tags:
+    - docker
+  rules:
+    - if: $CI_COMMIT_BRANCH == 'main' && $ARCANE_TOKEN
+
+deploy-prod:
+  stage: deploy
+  image:
+    name: cgr.dev/chainguard/helm:latest-dev
+    entrypoint: ['']
+  variables:
+    NAMESPACE: prod-front-office
+  script:
+    - cd ${CI_PROJECT_DIR}/k8s/${CI_PROJECT_NAME}
+    - helm upgrade --install ${CI_PROJECT_NAME} .
+      -n ${NAMESPACE} --set image.tag=${CI_COMMIT_SHORT_SHA}
+      --set image.repository=${BUILD_REPOSITORY_PROD} --set imagePullSecrets[0].name=vng-dockercfg
+      --kubeconfig ${VNG_FRONT_KUBECONFIG}
+  tags:
+    - docker
+  rules:
+    - if: $CI_COMMIT_BRANCH == 'release'

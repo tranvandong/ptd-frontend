@@ -1,0 +1,19 @@
+.layout {
+  /* background: #fafafa; */
+  background-size: "cover";
+}
+
+.container {
+  max-width: 408px;
+  margin: auto;
+}
+
+.glass-card {
+  border-radius: 20px;
+  box-shadow: rgba(149, 157, 165, 0.2) 0px 8px 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+
+
