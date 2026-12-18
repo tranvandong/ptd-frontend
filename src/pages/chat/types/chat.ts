@@ -1,4 +1,3 @@
-import { LeadRecord } from "../../leads/type";
 
 export interface ZaloAccount {
   id: string;
@@ -33,7 +32,7 @@ export interface Message {
 export interface Conversation {
   id: string;
   threadType: "direct" | "group";
-  lead?: LeadRecord;
+  lead?: any;
   zaloAccount?: ZaloAccount;
   messages?: Message[];
   lastMessageAt: string | null;

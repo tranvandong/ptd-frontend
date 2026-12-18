@@ -36,7 +36,7 @@ export const OrganizationsList: React.FC<IResourceComponentsProps> = () => {
   const [typeFilter, setTypeFilter] = useState<string | undefined>();
 
   // Gọi /organizations/descendants — trả về flat list (path ltree)
-  const { result, isLoading, refetch } = useCustom<Organization[]>({
+  const { result, query } = useCustom<Organization[]>({
     url: "organizations/descendants",
     method: "get",
     config: { query: {} },
@@ -144,7 +144,7 @@ export const OrganizationsList: React.FC<IResourceComponentsProps> = () => {
       <Table
         rowKey="id"
         dataSource={treeData}
-        loading={isLoading}
+        loading={query.isLoading}
         pagination={false}
         columns={columns}
       />

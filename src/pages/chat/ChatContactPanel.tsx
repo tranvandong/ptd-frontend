@@ -29,7 +29,6 @@ import dayjs from "dayjs";
 import PerfectScrollbar from "react-perfect-scrollbar";
 // import ChatAppointments from "./ChatAppointments";
 // import ChatOrders from "./ChatOrders";
-import { LeadRecord } from "../leads/type";
 import { useForm } from "@refinedev/antd";
 import { createStyles } from "antd-style";
 
@@ -66,7 +65,7 @@ const useStyle = createStyles(({ prefixCls, css }) => {
 
 interface Props {
   leadId: BaseKey | null;
-  lead: LeadRecord | null;
+  lead: any | null;
   onClose: () => void;
   onSaved?: () => void;
 }
@@ -87,7 +86,7 @@ const ChatContactPanel: React.FC<Props> = ({ leadId, onClose }) => {
   });
   const noteList = noteListQuery?.data?.data ?? [];
 
-  const { formProps, query } = useForm<LeadRecord>({
+  const { formProps, query } = useForm<any>({
     action: "edit",
     id: leadId,
     resource: "leads",
