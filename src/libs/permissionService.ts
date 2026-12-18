@@ -7,6 +7,7 @@ import { tokenStore } from "../auth/token";
 type PermissionResponse = {
   permissions: string[];
   casbin: ResourcePermissions[];
+  isSuperAdmin: boolean;
 };
 
 let cache: PermissionResponse | null = null;

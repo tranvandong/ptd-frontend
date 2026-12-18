@@ -78,9 +78,7 @@ export function useCanButton<
   const { data: canAccess } = useCan({
     resource: resource.name,
     action: props.action || "list",
-    // params: { foo: "optional-params" },
   });
-  console.log({canAccess});
 
   const title = useMemo(() => {
     if (canAccess?.can) return "";

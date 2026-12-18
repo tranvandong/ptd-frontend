@@ -1,5 +1,6 @@
 
 import {
+  ApartmentOutlined,
   CommentOutlined,
   ControlOutlined,
   DashboardOutlined,
@@ -46,6 +47,18 @@ export const resources: IResourceProps[] = [
     meta: {
       label: "Vai trò",
       icon: <ControlOutlined />,
+      parent: "config",
+    },
+  },
+  {
+    name: "organizations",
+    list: "/organizations",
+    create: "/organizations/create",
+    edit: "/organizations/edit/:id",
+    show: "/organizations/show/:id",
+    meta: {
+      label: "Đơn vị",
+      icon: <ApartmentOutlined />,
       parent: "config",
     },
   },

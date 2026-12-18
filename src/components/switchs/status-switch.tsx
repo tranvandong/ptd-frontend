@@ -1,9 +1,8 @@
-import { LockOutlined, SearchOutlined, UnlockOutlined } from "@ant-design/icons";
-import { useApiUrl, useCustomMutation, usePermissions } from "@refinedev/core";
-import { Button, Switch, Tooltip } from "antd";
+import { useApiUrl, useCustomMutation } from "@refinedev/core";
+import { Switch } from "antd";
 import { useState } from "react";
 import { User } from "../../pages/users/types";
-import { Permission } from "../../types/permission.type";
+import { useCan } from "@refinedev/core";
 import { getUserStatusLabel } from "../../pages/users/helpers";
 
 type StatusSwitchProps = {
@@ -14,9 +13,13 @@ export const StatusSwitch: React.FC<StatusSwitchProps> = ({ record }) => {
     const { mutate } = useCustomMutation();
     const apiUrl = useApiUrl();
     const [isLocked, setIsLocked] = useState(record.isActive);
-    const { data: permissions } = usePermissions({});
+    const { data: canData } = useCan({
+        resource: "users",
+        action: "edit",
+    });
 
-    const enableAccess = permissions?.includes(Permission.SuperAdmin);
+    // Backend PATCH :id/status yêu cầu quyền EditUsers
+    const enableAccess = canData?.can ?? false;
 
     const handleClick = (checked: boolean) => {
         mutate({

@@ -9,16 +9,19 @@ export interface ResourcePermissions {
   actions: string[];
 }
 
-function buildCasbinPolicyString(permissions: ResourcePermissions[]): string {
+function buildCasbinPolicyString(
+  permissions: ResourcePermissions[],
+  isSuperAdmin: boolean,
+): string {
+  // SuperAdmin — policy wildcard: cho phép mọi resource, mọi action
+  // keyMatch(obj, "*") khớp mọi obj, regexMatch(act, ".*") khớp mọi act
+  if (isSuperAdmin) {
+    return "p, user, *, .*, allow";
+  }
+
   const lines: string[] = [];
 
   for (const { resource, actions } of permissions) {
-    // if (resource === "*") {
-    //   lines.push(`p, admin, *, .*`);
-    //   lines.push(`g, user, admin`);
-    //   continue;
-    // }
-
     const listCreateActions = actions.filter((a) =>
       ["list", "create"].includes(a),
     );
@@ -37,6 +40,9 @@ function buildCasbinPolicyString(permissions: ResourcePermissions[]): string {
       );
     }
     if (itemActions.length) {
+      // collection-level: dùng cho check không có id (vd: nút bật/tắt rộng)
+      lines.push(`p, user, ${resource}, (${itemActions.join("|")}), allow`);
+      // item-level: check theo từng record theo id
       lines.push(`p, user, ${resource}/*, (${itemActions.join("|")}), allow`);
     }
     if (customActions.length) {
@@ -52,11 +58,11 @@ let cachedPolicyString: string | null = null;
 let cachedEnforcer: Awaited<ReturnType<typeof newEnforcer>> | null = null;
 
 async function getEnforcer() {
-  const permissions = await permissionService
-    .getOrFetch()
-    .then((p) => p?.casbin);
+  const response = await permissionService.getOrFetch();
+  const permissions = response?.casbin ?? [];
+  const isSuperAdmin = response?.isSuperAdmin ?? false;
 
-  const policyString = buildCasbinPolicyString(permissions ?? []);
+  const policyString = buildCasbinPolicyString(permissions, isSuperAdmin);
 
   const adapter = new StringAdapter(policyString);
 
@@ -87,12 +93,12 @@ export const accessControlProvider: AccessControlProvider = {
       return { can: childChecks.some(Boolean) };
     }
     if (action === "delete" || action === "edit" || action === "show") {
+      // Có id → check item-level (users/*), không có id → check collection-level (users)
+      const obj = params?.id
+        ? `${resource}/${params.id}`
+        : resource;
       return {
-        can: await enforcer.enforce(
-          "user",
-          `${resource}/${params?.id}`,
-          action,
-        ),
+        can: await enforcer.enforce("user", obj, action),
       };
     }
 
@@ -106,8 +112,18 @@ export const accessControlProvider: AccessControlProvider = {
       };
     }
 
-    return {
-      can: await enforcer.enforce("user", resource, action),
-    };
+    // For custom / non-CRUD permissions (chat, website-config, dashboard...)
+    // the backend returns action = permission name (e.g., "chat" → action: "chat")
+    // but CanAccess at route-level typically uses action="list".
+    // Fallback: if default enforce fails, try enforce with action = resource name.
+    const defaultCheck = await enforcer.enforce("user", resource, action);
+    if (defaultCheck) {
+      return { can: true };
+    }
+
+    // Fallback for custom single-action permissions (e.g., "chat", "website-config")
+    // where action="list" but policy has action="chat" or action="website-config"
+    const fallbackCheck = await enforcer.enforce("user", resource, resource);
+    return { can: fallbackCheck };
   },
 };
