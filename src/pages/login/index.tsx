@@ -72,7 +72,7 @@ export const Login: React.FC = () => {
               // bordered={false}
               className="glass-card"
             >
-              <Form<ILoginForm>
+              <Form
                 layout="vertical"
                 onFinish={login}
                 requiredMark={false}
