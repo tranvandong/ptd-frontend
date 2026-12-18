@@ -1,8 +1,10 @@
+import React from "react";
 import { IResourceComponentsProps } from "@refinedev/core";
 import { Create, useForm, useSelect } from "@refinedev/antd";
 import { Form, Input, Select, Switch } from "antd";
 
-import { Role, User } from "../../types/auth.type";
+import { Role } from "../../types/auth.type";
+import { User } from "./types";
 
 export const UsersCreate: React.FC<IResourceComponentsProps> = () => {
   const { formProps, saveButtonProps } = useForm<User>();
@@ -15,37 +17,25 @@ export const UsersCreate: React.FC<IResourceComponentsProps> = () => {
     <Create saveButtonProps={saveButtonProps}>
       <Form {...formProps} layout="vertical">
         <Form.Item
-          label={"Họ tên"}
-          name={["fullName"]}
-          rules={[
-            {
-              required: true,
-            },
-          ]}
-        >
-          <Input />
-        </Form.Item>
-        <Form.Item
           label={"Tài khoản"}
           name="username"
-          rules={[
-            {
-              required: true,
-            },
-          ]}
+          rules={[{ required: true, message: "Vui lòng nhập tài khoản" }]}
         >
-          <Input />
+          <Input placeholder="Nhập tài khoản" />
         </Form.Item>
         <Form.Item
           label={"Mật khẩu"}
           name="password"
-          rules={[
-            {
-              required: true,
-            },
-          ]}
+          rules={[{ required: true, message: "Vui lòng nhập mật khẩu" }]}
         >
-          <Input.Password />
+          <Input.Password placeholder="Nhập mật khẩu" />
+        </Form.Item>
+        <Form.Item
+          label={"Họ tên"}
+          name="fullName"
+          rules={[{ required: true, message: "Vui lòng nhập họ tên" }]}
+        >
+          <Input placeholder="Nhập họ tên" />
         </Form.Item>
         <Form.Item
           label={"Email"}
@@ -55,31 +45,30 @@ export const UsersCreate: React.FC<IResourceComponentsProps> = () => {
               type: "email",
               message: "Email không hợp lệ",
             },
-            {
-              required: true,
-            },
+            { required: true, message: "Vui lòng nhập email" },
           ]}
         >
           <Input type="email" placeholder="Nhập email" />
         </Form.Item>
         <Form.Item
+          label={"Số điện thoại"}
+          name="phoneNumber"
+          rules={[{ required: true, message: "Vui lòng nhập số điện thoại" }]}
+        >
+          <Input placeholder="Nhập số điện thoại" />
+        </Form.Item>
+        <Form.Item
           label={"Vai trò"}
-          name={["roles", 0, "id"]}
-          rules={[
-            {
-              required: true,
-            },
-          ]}
-          // getValueFromEvent={(values) => values.map((id: number) => ({ id }))}
-          // getValueProps={(ids) => ids?.map(({ id }: { id: number }) => id)}
+          name="roles"
+          rules={[{ required: true, message: "Vui lòng chọn vai trò" }]}
         >
           <Select
             {...rolesSelectProps}
-            // mode="multiple"
+            mode="multiple"
             placeholder="Chọn vai trò"
           />
         </Form.Item>
-        <Form.Item<User>
+        <Form.Item
           label={"Hoạt động"}
           name={["isActive"]}
           valuePropName="checked"

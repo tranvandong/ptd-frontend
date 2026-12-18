@@ -36,11 +36,17 @@ export function useResetPasswordModal(): useModalFormFromSFReturnType {
   const { modalProps, show, close } = useModalProps;
 
   const onFinish = useCallback(
-    async ({ password }: { password: string }) => {
+    async ({
+      currentPassword,
+      newPassword,
+    }: {
+      currentPassword: string;
+      newPassword: string;
+    }) => {
       mutate({
         url: `${apiUrl}/users/${id}/reset-password`,
         method: "post",
-        values: { password },
+        values: { currentPassword, newPassword },
         successNotification() {
           close();
           form.resetFields();

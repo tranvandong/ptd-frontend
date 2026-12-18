@@ -3,6 +3,7 @@ import {
   CrudFilters,
   HttpError,
   IResourceComponentsProps,
+  useCan,
 } from "@refinedev/core";
 import { useTable, List, EditButton, DeleteButton } from "@refinedev/antd";
 import {
@@ -83,6 +84,12 @@ export const UsersList: React.FC<IResourceComponentsProps> = () => {
     },
   });
 
+  // Quyền từ Casbin (GET /api/permissions/me → accessControlProvider)
+  const { data: canCreateData } = useCan({
+    resource: "users",
+    action: "create",
+  });
+
   const USER_STATUS_OPTIONS: DefaultOptionType[] = USER_STATUS_SOURCE.map(
     (o) => ({ ...o, value: o.value.toString() }),
   );
@@ -94,7 +101,10 @@ export const UsersList: React.FC<IResourceComponentsProps> = () => {
 
   return (
     <>
-      <List title={"Tài khoản"}>
+      <List
+        title={"Tài khoản"}
+        canCreate={canCreateData?.can ?? false}
+      >
         <Row gutter={16}>
           <Col span={6}>
             <Card
@@ -196,8 +206,20 @@ export const UsersList: React.FC<IResourceComponentsProps> = () => {
       <Modal {...modalProps}>
         <Form {...changePasswordFormProps} labelCol={{ span: 10 }}>
           <Form.Item
+            label="Mật khẩu hiện tại"
+            name="currentPassword"
+            rules={[
+              {
+                required: true,
+                message: "Vui lòng nhập mật khẩu hiện tại!",
+              },
+            ]}
+          >
+            <Input.Password placeholder="Nhập mật khẩu hiện tại" />
+          </Form.Item>
+          <Form.Item
             label="Mật khẩu mới"
-            name="password"
+            name="newPassword"
             rules={[{ required: true, message: "Vui lòng nhập mật khẩu mới!" }]}
           >
             <Input.Password placeholder="Nhập mật khẩu mới" />
@@ -205,7 +227,7 @@ export const UsersList: React.FC<IResourceComponentsProps> = () => {
           <Form.Item
             label="Xác nhận mật khẩu mới"
             name="passwordConfirmation"
-            dependencies={["password"]}
+            dependencies={["newPassword"]}
             hasFeedback
             rules={[
               {
@@ -214,7 +236,7 @@ export const UsersList: React.FC<IResourceComponentsProps> = () => {
               },
               ({ getFieldValue }) => ({
                 validator(_, value) {
-                  if (!value || getFieldValue("password") === value) {
+                  if (!value || getFieldValue("newPassword") === value) {
                     return Promise.resolve();
                   }
                   return Promise.reject(new Error("Mật khẩu mới không khớp!"));
